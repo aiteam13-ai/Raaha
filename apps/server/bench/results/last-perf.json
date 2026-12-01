@@ -1,0 +1,40 @@
+{
+  "args": {
+    "MINUTES": 10,
+    "DRIVERS": 500,
+    "RIDERS": 200,
+    "SPEED": 5,
+    "RPM": 15
+  },
+  "report": {
+    "samples": 119,
+    "seconds": 600,
+    "tickP50": 4.027624999987893,
+    "tickP95": 5.601084000023548,
+    "tickMax": 6.780375000031199,
+    "loopP99Max": 12.77,
+    "heapSlopeMbPerMin": 0.18,
+    "heapStartMb": 28.3,
+    "heapEndMb": 30,
+    "pass": true,
+    "notes": []
+  },
+  "counters": {
+    "requested": 391,
+    "completed": 206,
+    "cancelled": 18,
+    "noDrivers": 0,
+    "declined": 69,
+    "ignored": 15,
+    "errors": 0
+  },
+  "db": [
+    391,
+    3245,
+    729
+  ],
+  "fleetFeed": {
+    "msgs": 599,
+    "bytes": 664324
+  }
+}

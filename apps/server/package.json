@@ -1,0 +1,48 @@
+{
+  "name": "@raaha/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json --noEmit",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:push": "prisma db push",
+    "seed": "prisma db push --skip-generate && tsx prisma/seed.ts",
+    "test": "rm -f prisma/test.db prisma/test.db-journal && DATABASE_URL=file:./test.db prisma db push --skip-generate && DATABASE_URL=file:./test.db vitest run",
+    "bench": "tsx bench/dispatchBench.ts",
+    "perf": "rm -f prisma/perf.db prisma/perf.db-journal prisma/perf.db-wal prisma/perf.db-shm && DATABASE_URL=file:./perf.db prisma db push --skip-generate && DATABASE_URL=file:./perf.db JWT_SECRET=perf-secret-0123456789abcdef NODE_OPTIONS=--expose-gc tsx bench/simPerf.ts",
+    "compare": "tsx bench/pulseCompare.ts",
+    "pg:schema": "node prisma/make-postgres-schema.mjs",
+    "pg:generate": "npm run pg:schema && prisma generate --schema prisma/schema.postgres.prisma",
+    "pg:push": "npm run pg:schema && prisma db push --schema prisma/schema.postgres.prisma",
+    "pg:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@raaha/shared": "^0.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.21.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
+    "@types/supertest": "^7.2.1",
+    "prisma": "^6.19.3",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  }
+}

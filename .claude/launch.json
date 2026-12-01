@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "raaha-server", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "-w", "@raaha/server"], "port": 4000 },
+    { "name": "raaha-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "@raaha/web"], "port": 5173 }
+  ]
+}

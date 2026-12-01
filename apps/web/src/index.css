@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@import "./design/tokens.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); @apply antialiased; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+html[lang="hi"] body { font-family: "Mukta", var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 2px; }
+::selection { background: rgb(245 158 11 / .35); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Leaflet: soften controls and tint the dark map */
+.leaflet-container { font-family: var(--font-sans); background: var(--surface-2); }
+.leaflet-bar a { border-radius: 12px !important; }
+/* Positron-ish: calm, desaturated, slightly warm. Dark: inverted and dimmed into the charcoal-indigo family. */
+.raaha-tiles { filter: grayscale(.55) saturate(.8) sepia(.1) brightness(1.04) contrast(.92); }
+.dark .raaha-tiles { filter: invert(1) hue-rotate(200deg) grayscale(.35) brightness(.82) contrast(.9) saturate(.8); }
+.raaha-car { transition: transform .3s linear; will-change: transform; }
+.raaha-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: var(--color-saffron); opacity: .35; animation: var(--animate-ping-soft); }

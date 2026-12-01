@@ -1,0 +1,23 @@
+{
+  "name": "raaha",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm run dev -w @raaha/server\" \"npm run dev -w @raaha/web\"",
+    "build": "npm run build -w @raaha/web && npm run build -w @raaha/server",
+    "test": "npm run test -w @raaha/shared && npm run test -w @raaha/server",
+    "seed": "npm run seed -w @raaha/server",
+    "db:push": "npm run db:push -w @raaha/server",
+    "lint": "npm run typecheck",
+    "typecheck": "npm run typecheck -w @raaha/shared && npm run typecheck -w @raaha/server && npm run typecheck -w @raaha/web",
+    "demo": "node scripts/demo.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "typescript": "^7.0.2"
+  }
+}

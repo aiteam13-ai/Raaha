@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite for zero-setup dev. Switch to "postgresql" (see docker-compose.yml) for production-like runs.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enum-like fields are Strings validated by zod/@raaha/shared (portable across SQLite/Postgres).
+
+model User {
+  id            String   @id @default(cuid())
+  role          String   // passenger | driver | admin
+  name          String
+  phone         String?  @unique
+  email         String?  @unique
+  rating        Float    @default(5)
+  ratingCount   Int      @default(0)
+  walletBalance Float    @default(0)
+  sim           Boolean  @default(false) // virtual user created by the simulation engine
+  commutePasses CommutePass[]
+  createdAt     DateTime @default(now())
+
+  driver        Driver?
+  ridesAsRider  Ride[]   @relation("RiderRides")
+  ratingsGiven  Rating[] @relation("RatingFrom")
+  ratingsGot    Rating[] @relation("RatingTo")
+  payments      Payment[]
+}
+
+model Driver {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicleType    String   // bike | auto | mini | sedan | xl
+  plate          String
+  approved       Boolean  @default(false)
+  approvalStatus String   @default("pending") // pending | approved | rejected
+  rejectReason   String?
+  status         String   @default("offline") // offline | online | on_trip
+  lat            Float?
+  lng            Float?
+  heading        Float?
+  lastSeen       DateTime?
+  acceptanceRate Float    @default(0.9)
+  cancelRate     Float    @default(0.03)
+  idleSince      DateTime?
+  pulseScore     Float    @default(50)
+
+  rides          Ride[]   @relation("DriverRides")
+  offers         RideOffer[]
+}
+
+model Ride {
+  id             String   @id @default(cuid())
+  riderId        String
+  rider          User     @relation("RiderRides", fields: [riderId], references: [id])
+  driverId       String?
+  driver         Driver?  @relation("DriverRides", fields: [driverId], references: [userId])
+  pickupLat      Float
+  pickupLng      Float
+  pickupAddress  String?
+  dropLat        Float
+  dropLng        Float
+  dropAddress    String?
+  vehicleType    String
+  status         String   @default("requested")
+  estFare        Float?
+  finalFare      Float?
+  surgeMult      Float    @default(1)
+  cancelFee      Float    @default(0)
+  tip            Float    @default(0)
+  fareJson       String?  // itemised final fare (receipt)
+  traceJson      String?  // [[lat,lng,ts],...] driver path during the trip (route replay)
+  paymentMethod  String   @default("cash")
+  promoCode      String?
+  otp            String?
+  idempotencyKey String?  @unique
+  scheduledAt    DateTime?
+  requestedAt    DateTime @default(now())
+  acceptedAt     DateTime?
+  startedAt      DateTime?
+  endedAt        DateTime?
+  guaranteeEta   Int?     // seconds promised (Phase 7)
+  guaranteeMet   Boolean?
+  guaranteeCredit Float   @default(0)
+  arrivedAt      DateTime?
+  passId         String?  // Commute Pass this ride belongs to (fixed fare, auto-booked)
+
+  offers         RideOffer[]
+  payment        Payment?
+  ratings        Rating[]
+
+  @@index([status])
+  @@index([riderId])
+  @@index([requestedAt])
+}
+
+model RideOffer {
+  id          String    @id @default(cuid())
+  rideId      String
+  ride        Ride      @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  driverId    String
+  driver      Driver    @relation(fields: [driverId], references: [userId])
+  score       Float
+  factorsJson String    @default("{}")
+  sentAt      DateTime  @default(now())
+  response    String?   // accepted | declined | timeout
+  respondedAt DateTime?
+
+  @@index([rideId])
+}
+
+model Zone {
+  id        String @id @default(cuid())
+  name      String
+  polygon   String // GeoJSON polygon as string
+  surgeMult Float  @default(1)
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  rideId    String   @unique
+  ride      Ride     @relation(fields: [rideId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  method    String   // cash | wallet | upi | card
+  amount    Float
+  status    String   @default("pending")
+  driverId  String?
+  platformFee   Float @default(0)
+  driverEarning Float @default(0)
+  subsidy       Float @default(0) // discount RAAHA absorbed on a Commute Pass ride (driver pay is unaffected)
+  createdAt DateTime @default(now())
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  rideId    String
+  ride      Ride     @relation(fields: [rideId], references: [id])
+  fromId    String
+  from      User     @relation("RatingFrom", fields: [fromId], references: [id])
+  toId      String
+  to        User     @relation("RatingTo", fields: [toId], references: [id])
+  stars     Int
+  tags      String   @default("[]")
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([rideId, fromId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  dataJson  String   @default("{}")
+
+  @@index([entity, entityId])
+}
+
+/// Double-entry-style ledger. userId = null is the platform account.
+model LedgerEntry {
+  id             String   @id @default(cuid())
+  at             DateTime @default(now())
+  userId         String?
+  rideId         String?
+  kind           String   // wallet_topup | ride_payment | driver_earning | platform_fee | cancel_fee | cancel_fee_earning | tip | tip_received
+  amount         Float    // + credit / - debit from the account's point of view
+  method         String?
+  note           String?
+  affectsBalance Boolean  @default(true) // false for cash / external UPI-card movements
+
+  @@index([userId, at])
+  @@index([rideId])
+}
+
+model SosEvent {
+  id          String    @id @default(cuid())
+  rideId      String
+  userId      String
+  role        String
+  lat         Float?
+  lng         Float?
+  note        String?
+  status      String    @default("open") // open | resolved
+  notifiedJson String   @default("[]")
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String?
+
+  @@index([status, createdAt])
+}
+
+model ShareLink {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  rideId    String
+  createdBy String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([rideId])
+}
+
+model TrustedContact {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  phone     String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  rideId    String
+  fromId    String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([rideId, createdAt])
+}
+
+/// Key/value admin configuration (pricing, surge, …) stored as JSON.
+model Config {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model Dispute {
+  id         String    @id @default(cuid())
+  rideId     String
+  userId     String
+  role       String
+  category   String    // fare | route | conduct | other
+  message    String
+  status     String    @default("open") // open | resolved | dismissed
+  resolution String?
+  refund     Float     @default(0)
+  resolvedBy String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([rideId])
+}
+
+/// One row per zone-minute with demand: what was requested and how many idle drivers were there (forecast training + audit).
+model ZoneDemandLog {
+  id         String   @id @default(cuid())
+  zoneId     String
+  ts         DateTime @default(now())
+  requests   Int
+  idleSupply Int
+
+  @@index([zoneId, ts])
+  @@index([ts])
+}
+
+model RepositionSuggestion {
+  id            String    @id @default(cuid())
+  driverId      String
+  zoneId        String
+  toLat         Float
+  toLng         Float
+  distanceKm    Float
+  expectedRides Float
+  bonus         Float
+  status        String    @default("suggested") // suggested | accepted | ignored | arrived | expired | cancelled
+  createdAt     DateTime  @default(now())
+  respondedAt   DateTime?
+  arrivedAt     DateTime?
+
+  @@index([driverId, createdAt])
+  @@index([status])
+}
+
+/// Daily Commute Pass: prepaid, auto-booked rides on a fixed route at a fixed fare.
+model CommutePass {
+  id               String   @id @default(cuid())
+  riderId          String
+  rider            User     @relation(fields: [riderId], references: [id])
+  homeLat          Float
+  homeLng          Float
+  homeLabel        String
+  officeLat        Float
+  officeLng        Float
+  officeLabel      String
+  daysOfWeek       String   // JSON number[] (0 = Sunday)
+  morningWindow    String   // JSON {start,end}
+  eveningWindow    String   // JSON {start,end}
+  direction        String   // ROUND_TRIP | ONE_WAY
+  oneWayLeg        String   @default("MORNING")
+  vehicleType      String   @default("mini")
+  fareHomeToOffice Float
+  fareOfficeToHome Float
+  farePerRide      Float
+  ridesPerDay      Int
+  totalDays        Int
+  totalRides       Int
+  subtotal         Float
+  discountPercent  Float
+  discountAmount   Float
+  price            Float
+  payPerRideValue  Float    // what the same rides would cost booked one by one (savings + admin comparison)
+  validFrom        String   // YYYY-MM-DD, IST
+  validTo          String
+  status           String   @default("ACTIVE") // ACTIVE | PAUSED | EXPIRED | CANCELLED
+  skippedDates     String   @default("[]")
+  paymentMethod    String
+  renewedFromId    String?
+  cancelledAt      DateTime?
+  refundAmount     Float    @default(0)
+  createdAt        DateTime @default(now())
+
+  rides            PassRide[]
+  @@index([riderId, status])
+  @@index([status, validTo])
+}
+
+/// One scheduled pickup of a pass. (passId, date, leg) is unique: a slot can never be booked twice.
+model PassRide {
+  id          String      @id @default(cuid())
+  passId      String
+  pass        CommutePass @relation(fields: [passId], references: [id], onDelete: Cascade)
+  date        String
+  leg         String      // MORNING | EVENING
+  pickupAt    DateTime
+  rideId      String?
+  status      String      @default("booked") // booked | completed | missed | cancelled | paused
+  escalatedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@unique([passId, date, leg])
+  @@index([pickupAt])
+  @@index([rideId])
+}
+
+model PassEvent {
+  id        String   @id @default(cuid())
+  passId    String
+  passRideId String?
+  rideId    String?
+  kind      String   // booked | driver_assigned | guarantee_escalated | guarantee_missed | rebooked | skipped | paused | resumed | cancelled | renewed | expired
+  note      String?
+  at        DateTime @default(now())
+
+  @@index([passId, at])
+  @@index([kind, at])
+}

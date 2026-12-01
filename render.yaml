@@ -1,0 +1,22 @@
+# Render Blueprint: one always-on web service for the RAAHA server (Express + Socket.IO + schedulers).
+# Run exactly ONE instance: dispatch state and the Commute Pass scheduler live in memory.
+services:
+  - type: web
+    name: raaha-server
+    runtime: node
+    plan: free            # free sleeps when idle; use "starter" for the demo so the scheduler keeps running
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run pg:generate -w @raaha/server
+    startCommand: npm run start -w @raaha/server
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL        # Supabase pooled string (port 6543, ?pgbouncer=true)
+        sync: false
+      - key: DIRECT_URL          # Supabase session/direct string (port 5432)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN       # your Vercel URL, e.g. https://raaha.vercel.app
+        sync: false

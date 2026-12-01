@@ -1,0 +1,75 @@
+/* RAAHA design tokens — the single source of truth for colour, type, radius, shadow and motion.
+   Light is the default; the charcoal-indigo dark theme is applied with the `.dark` class on <html>. */
+@theme {
+  /* Brand palette */
+  --color-saffron: #F59E0B;
+  --color-indigo-deep: #1F1B4D;
+  --color-terracotta: #C2512E;
+  --color-peacock: #0F766E;
+  --color-offwhite: #FFF8EE;
+  --color-sand: #F3E6D3;
+
+  /* Tailwind scales remapped so every existing utility picks up the new brand.
+     slate → warm, indigo-tinted neutrals (50 = off-white, 200 = sand, 900 = deep indigo) */
+  --color-slate-50: #FFF8EE; --color-slate-100: #FBF1E2; --color-slate-200: #F3E6D3; --color-slate-300: #E6D3B8;
+  --color-slate-400: #9993B3; --color-slate-500: #6B6690; --color-slate-600: #4F4A7A; --color-slate-700: #3A3566;
+  --color-slate-800: #2B2757; --color-slate-900: #1F1B4D; --color-slate-950: #15122F;
+  /* brand → saffron (text on saffron is deep indigo, never white) */
+  --color-brand-50: #FFF6DD; --color-brand-100: #FDE9B0; --color-brand-400: #FBBF24; --color-brand-500: #F59E0B;
+  --color-brand-600: #F59E0B; --color-brand-700: #DA8706;
+  /* emerald → peacock teal (success / Live) */
+  --color-emerald-50: #E8F5F3; --color-emerald-100: #CDE9E5; --color-emerald-200: #9BD2CB; --color-emerald-300: #69BBB1;
+  --color-emerald-400: #36A398; --color-emerald-500: #0F9185; --color-emerald-600: #0F766E; --color-emerald-700: #0B5F59;
+  --color-emerald-800: #0A4B47; --color-emerald-900: #08373A; --color-emerald-950: #052425;
+  /* red → terracotta (alerts, destructive) */
+  --color-red-50: #FCEFEA; --color-red-100: #F8DDD3; --color-red-200: #F1BBA8; --color-red-300: #E7977B; --color-red-400: #D6724F;
+  --color-red-500: #CB5C39; --color-red-600: #C2512E; --color-red-700: #A24124; --color-red-800: #823420; --color-red-900: #62281A; --color-red-950: #401810;
+
+  --font-sans: "Plus Jakarta Sans Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-deva: "Tiro Devanagari Hindi", "Mukta", serif;
+
+  --radius-card: 1.25rem;       /* 20px */
+  --radius-sheet: 1.75rem;
+  --shadow-soft: 0 1px 2px rgb(31 27 77 / .05), 0 8px 24px -8px rgb(31 27 77 / .12);
+  --shadow-float: 0 -6px 30px -6px rgb(31 27 77 / .22);
+
+  --animate-slide-up: slide-up .28s cubic-bezier(.2,.8,.2,1);
+  --animate-toast-in: toast-in .22s ease-out;
+  --animate-ping-soft: ping-soft 1.8s cubic-bezier(0,0,.2,1) infinite;
+}
+
+/* Semantic tokens (what new components use) */
+:root {
+  color-scheme: light;
+  --bg: #FFF8EE; --surface: #FFFFFF; --surface-2: #FBF1E2; --line: #F3E6D3;
+  --ink: #1F1B4D; --muted: #6B6690;
+  --accent: #F59E0B; --on-accent: #1F1B4D;
+  --map-filter: none;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #15122F; --surface: #1F1C3F; --surface-2: #272350; --line: #332F63;
+  --ink: #F6EFE3; --muted: #A9A3C7;
+  --on-accent: #1F1B4D;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2); --color-line: var(--line);
+  --color-ink: var(--ink); --color-muted: var(--muted);
+}
+
+/* Dark mode: re-point the legacy light/dark utility pairs at the dark palette so un-migrated markup stays readable */
+.dark .bg-white { background-color: var(--surface); }
+
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes ping-soft { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Faint block-print / jaali texture, used sparingly on empty states and the login backdrop */
+.jaali {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgb(245 158 11 / .14) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 0 0, rgb(31 27 77 / .05) 0 1.5px, transparent 2px);
+  background-size: 28px 28px, 28px 28px; background-position: 0 0, 14px 14px;
+}
+.dark .jaali { background-image: radial-gradient(circle at 50% 50%, rgb(245 158 11 / .12) 0 2px, transparent 2.5px); }
